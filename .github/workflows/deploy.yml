@@ -38,3 +38,6 @@ jobs:
 
       - name: Check scan result
         run: bash .github/scan_gate.sh ${{ github.sha }}
+
+      - name: Deploy to ECS
+        run: bash .github/deploy.sh ${{ steps.ecr.outputs.registry }}/rp-nutrition-app:${{ github.sha }}
