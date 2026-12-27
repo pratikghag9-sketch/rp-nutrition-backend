@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,5 +21,24 @@ jobs:
       - name: Syntax check
         run: python -m compileall -q app.py config.py create_tables.py seed_products.py routes models
 
-      - name: Build image
-        run: docker build -t rp-nutrition-app:test .
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/rp-nutrition-app:${{ github.sha }}
+        run: |
+          docker build --provenance=false -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Check scan result
+        run: |
+          aws ecr wait image-scan-complete --repository-name rp-nutrition-app --image-id imageTag=${{ github.sha }}
+          CRITICAL=$(aws ecr describe-image-scan-findings --repository-name rp-nutrition-app --image-id imageTag=${{ github.sha }} --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
+          echo "Critical findings: $CRITICAL"
+          [ "$CRITICAL" = "None" ]
