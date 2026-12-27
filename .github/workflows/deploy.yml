@@ -37,8 +37,4 @@ jobs:
           docker push "$IMAGE"
 
       - name: Check scan result
-        run: |
-          aws ecr wait image-scan-complete --repository-name rp-nutrition-app --image-id imageTag=${{ github.sha }}
-          CRITICAL=$(aws ecr describe-image-scan-findings --repository-name rp-nutrition-app --image-id imageTag=${{ github.sha }} --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
-          echo "Critical findings: $CRITICAL"
-          [ "$CRITICAL" = "None" ]
+        run: bash .github/scan_gate.sh ${{ github.sha }}
