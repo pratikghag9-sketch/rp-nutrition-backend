@@ -1,0 +1,21 @@
+name: CI-CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Syntax check
+        run: python -m compileall -q app.py config.py create_tables.py seed_products.py routes models
+
+      - name: Build image
+        run: docker build -t rp-nutrition-app:test .
